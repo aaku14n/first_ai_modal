@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src https://storage.googleapis.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>E6 · Hindi listening review</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f6;color:#112e36;font:15px/1.55 system-ui;margin:auto;max-width:1050px;padding:22px}header{padding:18px 0}h1{margin:2px 0 12px;letter-spacing:-1px}small{color:#4c616a}article,nav{background:white;border:1px solid #dce6e7;border-radius:14px;margin-bottom:14px;padding:18px}nav{position:sticky;top:0;box-shadow:0 2px 7px #19444712}b{color:#007667}article span{border-radius:7px;padding:4px 8px;background:#fff4d9;color:#804c00;font-size:13px;margin:3px 4px 0 0;display:inline-block}section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}input,select,button{max-width:100%;border:1px solid #cee0e1;background:#fff;color:inherit;font:inherit;padding:7px 10px;border-radius:8px}button{background:#136c63;color:white;cursor:pointer}button:disabled{opacity:.42}audio{width:min(100%,420px);height:40px}p{margin:7px 0}article p{font-size:18px}article small{display:block;overflow-wrap:anywhere}#count{margin-right:auto}.top{justify-content:space-between}.space{margin-top:10px}input{min-width:90px;flex:1}#save{background:#244961}summary{cursor:pointer;color:#136c63}
+</style>
+<header><small>VOICE LAB · E6 / HINDI</small><h1>Recording review</h1><div id="totals"></div>
+<p>Play loads the original source recording. The edge measurements refer to the processed copy. Whisper is a second opinion. The supplied words stay unchanged.</p>
+<small>Numbers stay fixed when you filter. Decisions are saved in this browser when available. Export your feedback before closing. This page cannot publish or change training data.</small></header>
+<nav><section><select id="group"><option value="hold">Set aside</option><option value="candidate">All candidates</option><option value="shared">Shared pool</option><option value="provisional">Provisional labels</option><option value="audit">20 sample IDs</option><option value="all">All clips</option><option value="marked">My feedback</option></select>
+<select id="issue"><option value="">All reasons</option></select>
+<input id="query" type="search" placeholder="Number, speaker, Hindi text or clip ID"><button id="save">Export feedback</button></section>
+<section class="space"><b id="count"></b><button id="prev">Previous</button><small id="pages"></small><button id="next">Next</button></section></nav><main></main>
+<script type="application/json" id="data">__INPUT__</script>
+<script>
+const el=k=>document.getElementById(k),{tag,rows,summary:s}=JSON.parse(el("data").textContent);
+const key="e6-review-"+tag,N=8;let page=0,feedback={};
+try{feedback=JSON.parse(localStorage.getItem(key)||"{}")}catch{}
+const add=(root,t,text)=>{let e=document.createElement(t);if(text!==undefined)e.textContent=text;root.append(e);return e};
+el("totals").textContent=s.total.toLocaleString()+" checked • "+s.review.toLocaleString()+" set aside • "+s.candidates.toLocaleString()+" candidates awaiting final approval";
+const pretty=x=>x.replaceAll("_"," ");
+for(const [f,n] of Object.entries(s.flags).sort((a,b)=>b[1]-a[1]))el("issue").add(new Option(pretty(f)+" ("+n+")",f));
+function draw(){
+const root=document.querySelector("main"),mode=el("group").value,q=el("query").value.trim().toLowerCase(),flag=el("issue").value;
+root.replaceChildren();
+let list=rows.filter(r=>(mode==="all"||mode===r.decision||mode===r.speaker_route||mode==="marked"&&feedback[r.clip_id]||mode==="audit"&&r.audit)&&(!flag||r.flags.split("|").includes(flag))&&(!q||(/^#?\d+$/.test(q)?r.number===Number(q.replace("#","")):[r.clip_id,r.text,r.speaker].join(" ").toLowerCase().includes(q))));
+let pages=Math.max(1,Math.ceil(list.length/N));page=Math.min(page,pages-1);el("count").textContent=list.length+" clips · "+Object.keys(feedback).length+" decisions";el("pages").textContent=(page+1)+" / "+pages;el("prev").disabled=!page;el("next").disabled=page+1>=pages;
+for(let r of list.slice(page*N,page*N+N)){
+let a=add(root,"article"),h=add(a,"section");h.className="top";add(h,"b","#"+String(r.number).padStart(4,"0")+" · "+r.speaker+" · "+r.style+" · "+r.seconds.toFixed(2)+" s");
+let audio=add(h,"audio");audio.preload="none";audio.controls=true;audio.src=r.audio;audio.onplay=()=>document.querySelectorAll("audio").forEach(e=>{if(e!==audio)e.pause()});
+audio.onerror=()=>add(h,"small","Source playback unavailable. Check Cloud Storage access.");
+add(a,"small",r.clip_id);if(r.shared_pool_approved)add(a,"small","Shared pool · training slot 10 · original label retained");if(r.transcript_category_approved)add(a,"small","Supplied words accepted under the minor transcript rule");
+for(let f of r.flags.split("|").filter(Boolean))add(a,"span",pretty(f));
+add(a,"small","Supplied words with suggested punctuation");add(a,"p",r.marked||r.text).lang="hi";
+add(a,"small","Whisper · CER "+((r.recheck_cer??r.prior_cer)==null?"unavailable":(r.recheck_cer??r.prior_cer).toFixed(1)+"%"));add(a,"p",r.heard||"Unavailable").lang="hi";
+if(r.staged_generation)add(a,"small","Silence added · start "+r.added_start_ms+" ms · end "+r.added_end_ms+" ms");if(r.lead_ms!=null)add(a,"small","Processed quiet time · start "+r.lead_ms+" ms · end "+r.trail_ms+" ms");
+let bar=add(a,"section");bar.className="space";let select=add(bar,"select");
+for(let x of ["No decision","Sounds clear","Check words","Check ending or noise","Multiple speakers","Exclude"])select.add(new Option(x,x));
+select.value=feedback[r.clip_id]?.decision||"No decision";let note=add(bar,"input");note.placeholder="Optional note";note.value=feedback[r.clip_id]?.note||"";
+function record(){if(select.selectedIndex===0&&!note.value)delete feedback[r.clip_id];else feedback[r.clip_id]={number:r.number,clip_id:r.clip_id,source_sha256:r.source_sha256,decision:select.value,note:note.value};
+try{localStorage.setItem(key,JSON.stringify(feedback))}catch{}el("count").textContent=list.length+" clips · "+Object.keys(feedback).length+" decisions"}
+select.onchange=note.oninput=record;
+}}
+for(let id of ["query","group","issue"])el(id).oninput=()=>{page=0;draw()};
+el("prev").onclick=()=>{page--;draw();scrollTo(0,0)};el("next").onclick=()=>{page++;draw();scrollTo(0,0)};
+el("save").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({tag,feedback:Object.values(feedback)},null,2)],{type:"application/json"}));a.download="e6-feedback-"+tag+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+draw()
+</script></html>

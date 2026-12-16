@@ -1,0 +1,16 @@
+# In the compatible A40 image with CUDA torch and torchaudio installed
+numpy<2.3
+soundfile==0.13.1
+moshi==0.2.13
+google-cloud-storage==3.6.0
+cryptography
+requests
+pillow
+pyarrow>=18,<24
+huggingface-hub==0.36.0
+espeakng-loader==0.2.4
+nemo_toolkit[asr]==2.6.2
+transformers<5
+faster-whisper==1.1.1
+ctranslate2==4.6.0
+pytest

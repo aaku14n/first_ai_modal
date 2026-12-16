@@ -1,0 +1,22 @@
+{
+  "repo": "ai4bharat/IndicVoices",
+  "revision": "c96f9088f138cf89d419da7e8e643e1f05c00a87",
+  "language": "hindi",
+  "train_shards": 82,
+  "train_rows": 445160,
+  "valid_rows": 5530,
+  "train_split": "train",
+  "version": 1,
+  "source": "https://huggingface.co/datasets/ai4bharat/IndicVoices",
+  "license": "CC-BY-4.0",
+  "attribution": "AI4Bharat, Javed et al., IndicVoices, Findings of ACL 2024. Hindi subset. Audio trimmed, level-adjusted and resampled, texts normalized and annotated.",
+  "section_size": 100,
+  "default_style": "read",
+  "default_emotion": "neutral",
+  "scenario_styles": {
+    "read": "read", "read speech": "read", "reading": "read",
+    "narration": "narration", "conversational": "conversational", "conversation": "conversational",
+    "news": "news", "acted": "acted", "spontaneous": "spontaneous", "extempore": "spontaneous",
+    "extempore speech": "spontaneous"
+  }
+}

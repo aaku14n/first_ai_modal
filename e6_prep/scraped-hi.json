@@ -1,0 +1,14 @@
+{
+  "batch": "scraped-hi",
+  "batch_id": "B20261215_scraped_hi",
+  "folder": "gs://voice-emotion/GPU_POC/streaming-tts/incoming/scraped-hi",
+  "version": 1,
+  "punctuation": {"enabled": true, "comma_pause_ms": 150, "terminal_danda": true, "min_pause_ms": 100},
+  "speakers": {"purity": 0.85, "merge_similarity": 0.8, "merge_listen_each": 3, "min_speech_s": 0.5, "max_overlap_s": 0, "main_minutes": 60, "secondary_minutes": 20, "pool": "spk_minor"},
+  "quality": {"min_duration_s": 2, "max_duration_s": 15, "pass_cer": 10, "review_cer": 25, "max_duration_mismatch_s": 0.025, "min_snr": 25, "min_bandwidth_hz": 7000, "max_lead_ms": 150, "lead_ms": [30,80], "trail_ms": [100,250], "max_pause_s": 1.2, "low_confidence": 0.90, "max_excluded_fraction": 0.03},
+  "audio": {"sample_rate": 24000, "encoding": "PCM_16", "target_rms_db": -20, "max_peak_db": -1, "codebooks": 8},
+  "audit": {"random_fraction": 0.10, "seed": 314159, "human_clips": 20},
+  "splits":{"validation_per_speaker":[20,30],"test_per_main":[10,20],"panel_per_main":5,"clone_speakers":[1,2],"enroll_minutes":[5,10,30],"clone_test":[20,30],"prompts":{"commas":50,"question_pairs":30,"emotion":30,"long":30}},
+  "section_size":100,
+  "speaker_model":{"repo":"nvidia/diar_streaming_sortformer_4spk-v2.1","revision":"cd03eee90fbec18297ac31b8c21546e596b7f71c","filename":"diar_streaming_sortformer_4spk-v2.1.nemo","sha256":"8abd32832159c6ac1148c926b7276f35ba34582c444e559dce1f1253fea42ef8"}
+}
