@@ -22,13 +22,22 @@ def qualifies(flags, first, segments, speaker_cfg):
 
 
 def shared_delivery(row):
+    # A reviewed label can be deliberately pooled without inventing an identity warning.
+    explicit = (
+        row.get("identity_flags") == []
+        and row.get("training_slot") == SLOT
+        and row.get("overlap_s") == 0
+        and isinstance(row.get("pool_decision"), str)
+        and len(row["pool_decision"]) == 64
+        and all(c in "0123456789abcdef" for c in row["pool_decision"])
+    )
     return (
         row.get("speaker_id") == POOL
         and row.get("origin") == "scraped-hi"
         and row.get("split") == "train"
         and row.get("speaker_route") == "shared"
         and bool(row.get("source_speaker_label"))
-        and bool(row.get("identity_flags"))
+        and (explicit or bool(row.get("identity_flags")))
         and set(row["identity_flags"]) <= IDENTITY
         and row.get("speakers_detected") == 1
         and row.get("overlap_s") == 0

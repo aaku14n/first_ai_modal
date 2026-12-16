@@ -94,7 +94,23 @@ def aggregate(index, objects):
     )
 
 
-def refresh(store, index, write=False, pending=None, *, key_path=KEY):
+def checked_pending(files, inventory, approved):
+    """Account for explicitly registered, unreleased copies. Unknown objects still fail aggregate()."""
+    remaining=dict(files)
+    seen={r["clip_id"] for r in approved}
+    for row in inventory:
+        key=row["clip_id"]
+        path=DEST+"/training-ready/batch-%04d/"%row["batch"]+sha(key.encode())+".pending.enc"
+        ref=remaining.pop(path,None)
+        if (key in seen or row["training_ready"] is not False or row["location"]!=path
+            or row["batch"]<14 or row["speaker_id"]!="spk_minor" or row["training_slot"]!=10
+            or not ref or not ref.get("md5") or any(ref[k]!=row[k] for k in ("generation","size","md5"))):
+            raise ValueError("Staged batch membership or content changed")
+        seen.add(key)
+    return remaining
+
+
+def refresh(store, index, write=False, pending=None, *, key_path=KEY, staged=None):
     bucket, prefix = folder(DEST)
     prev = store.info(bucket, prefix + NAME + ".enc")
     files = {
@@ -102,13 +118,22 @@ def refresh(store, index, write=False, pending=None, *, key_path=KEY):
         for r in store.list(DEST + "/training-ready")
         if r["name"] != prefix + NAME + ".enc" and not r["name"].endswith("/")
     }
+    old_report = json.loads(Vault(store, DEST, secret(key_path)).get(NAME, prev)) if prev else {}
+    if staged is None:
+        staged=old_report.get("staged_delivery")
+    if staged:
+        inventory=json.loads(Vault(store,DEST,secret(key_path)).checked(staged["index"]))
+        if len(inventory)!=staged["count"] or not inventory:
+            raise ValueError("Incomplete staged index")
+        files=checked_pending(files,inventory,index)
     report = aggregate(index, files)
+    if staged:
+        report["staged_delivery"]=staged
     if pending is not None:
         if pending["batch"] != report["next_batch"] or pending["approved_clips"] != 0:
             raise ValueError("Invalid pending batch")
         report["pending"] = [pending]
     elif prev:
-        old_report = json.loads(Vault(store, DEST, secret(key_path)).get(NAME, prev))
         if old_report.get("pending") and old_report["next_batch"] == report["next_batch"]:
             report["pending"] = old_report["pending"]
     report["checked_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
