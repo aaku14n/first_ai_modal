@@ -28,6 +28,10 @@ REQUIRED = set(
 
 def check_readiness(rows, report, split, cfg):
     from .exclusions import excluded
+    from .review_exclusions import check_saved
+
+    if cfg.get("batch") == "scraped-hi":
+        check_saved(rows, report)
 
     if not report.get("delivery_verified") or not split.get("frozen"):
         raise ValueError("Intake or unfrozen split")

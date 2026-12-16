@@ -72,21 +72,46 @@ def prepare_row(row, vocab):
     canon = {unicodedata.normalize("NFC", x): x for x in vocab}
     if len(canon) != len(vocab):
         raise ValueError("Ambiguous NFC vocabulary")
+    units = row.get("phoneme_words", row["phonemes"])
+    if not units or any(not isinstance(g, list) or not g for g in units):
+        raise ValueError("Expected word-level phonemes")
     groups = [
         [canon[unicodedata.normalize("NFC", x)] for x in g]
-        for g in row["phonemes"]
+        for g in units
         if g not in [[","], ["।"], ["?"], ["!"]]
     ]
     t = tokenize(row["text_punct"], vocab, groups, terminal=False)
     if t["text_punct"] != row["text_punct"]:
         raise ValueError("Text drift")
+    if "phoneme_words" in row:
+        if row.get("phone_ids") != t["phone_ids"]:
+            raise ValueError("Saved punctuation and phone IDs differ")
+        expected = []
+        marks = {m["word"]: m["token"] for m in t["marks"]}
+        for i, group in enumerate(groups):
+            expected.append([unicodedata.normalize("NFC", s) for s in group])
+            if i in marks:
+                expected.append([marks[i]])
+        if expected != units:
+            raise ValueError("Punctuation moved to a different word")
+        if all(isinstance(p, str) for p in row["phonemes"]):
+            flat = [p for group in groups for p in group + [" "]]
+            if [unicodedata.normalize("NFC", p) for p in flat] != [
+                unicodedata.normalize("NFC", p) for p in row["phonemes"]
+            ]:
+                raise ValueError("Pronunciation changed")
     n = round(row["duration_s"] * 24000)
+    ends = [round(s * 24000) for s in row["alignment"]["phone_ends_s"]] if "alignment" in row else row["ctc_ends_samples"]
+    if len(ends) != sum(map(len,groups)) or not ends or ends[-1]!=n or any(a>=b for a,b in zip([0]+ends,ends)):
+        raise ValueError("Invalid phone boundaries")
+    if "ctc_ends_samples" in row and row["ctc_ends_samples"]!=ends:
+        raise ValueError("Conflicting timing data")
     return dict(
         row,
         phone_ids=t["phone_ids"],
         marks=t["marks"],
         samples=n,
-        ctc_ends_samples=[round(s * 24000) for s in row["alignment"]["phone_ends_s"]],
+        ctc_ends_samples=ends,
         gaps=row["gaps"]
         if "gaps" in row
         else [(round(p["start_s"] * 24000), round(p["end_s"] * 24000)) for p in row["pauses"]],

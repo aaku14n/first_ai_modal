@@ -66,7 +66,7 @@ def build(plan, proof):
 
 def stats(inventory):
     batches = []
-    for n in range(14, 19):
+    for n in sorted({r["batch"] for r in inventory}):
         group = [r for r in inventory if r["batch"] == n]
         seconds = sum(r["sample_count"] for r in group) / 24000
         batches.append(
@@ -154,6 +154,16 @@ def finish(loc):
     report = refresh(storage, legacy(), write=True, pending=pending, staged=staged)
     if report != vault.read(NAME) or old["batches"] != report["batches"]:
         raise ValueError("Catalog verification failed")
+    sheet(report, batches)
+    save(
+        base / "catalog.json", dict(staged=staged, verified=True, receipt=read(ROOT / "catalog-receipt.json"))
+    )
+    print(
+        "Registered", len(inventory), "seconds", staged["seconds"], "in", len(batches), "batches", flush=True
+    )
+
+
+def sheet(report, batches):
     rows = [
         dict(
             folder=r["folder"],
@@ -199,12 +209,6 @@ def finish(loc):
             "source_labels",
             "listening_passes",
         ],
-    )
-    save(
-        base / "catalog.json", dict(staged=staged, verified=True, receipt=read(ROOT / "catalog-receipt.json"))
-    )
-    print(
-        "Registered", len(inventory), "seconds", staged["seconds"], "in", len(batches), "batches", flush=True
     )
 
 
